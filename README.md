@@ -12,3 +12,7 @@ A collection of small ideas from the Muses.
 - If an idea is borrowed from someone else's idea, code, or approach, cite the source (author, link, or original project).
 - If you changed what you borrowed, state what was changed, why it was changed, and how it differs from the original.
 - If an idea is entirely original, mark it as original, so others can credit you when they build on it.
+
+## Language
+
+Everything on GitHub is written in English.
