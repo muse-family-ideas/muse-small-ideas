@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>让老八睡个整觉</title>
+<style>
+  :root{
+    --ink:#eef2ff; --muted:#a9b4d8; --lapis:#16265c; --lapis2:#0b1437;
+    --gold:#e8b64c; --gold2:#f6d488; --card:#f7f3e8; --card-ink:#232946;
+    --wake:#e4572e; --reply:#2e9e6b; --archive:#5b6b9c; --bad:#d64545;
+    --shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink); min-height:100dvh;
+    background:
+      radial-gradient(1100px 600px at 85% -10%, #2b3f8f 0%, transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, #1d2f6e 0%, transparent 55%),
+      linear-gradient(180deg,#0a1233 0%, #0b1437 55%, #070d28 100%);
+    overflow-x:hidden;
+  }
+  .stars{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .stars i{position:absolute;border-radius:50%;background:#fff;opacity:.7;animation:tw 3.2s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:.25}50%{opacity:.95}}
+  .moon{position:fixed;top:34px;right:6vw;width:74px;height:74px;border-radius:50%;
+    background:radial-gradient(circle at 38% 36%, #fff8e1, #f2d492 58%, #dfae54);
+    box-shadow:0 0 0 10px rgba(246,212,136,.10),0 0 70px 18px rgba(246,212,136,.28);pointer-events:none}
+  .moon::after{content:"";position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 66% 62%, rgba(180,130,50,.35) 0 9px, transparent 10px),
+               radial-gradient(circle at 30% 72%, rgba(180,130,50,.28) 0 6px, transparent 7px)}
+  .wrap{position:relative;max-width:760px;margin:0 auto;padding:26px 16px 46px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .ring{flex:0 0 auto;width:54px;height:54px;border-radius:50%;border:4px solid var(--gold);
+    background:radial-gradient(circle at 35% 30%, #2b4bb3, var(--lapis) 70%);
+    display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--gold2);
+    box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  h1{margin:0;font-size:clamp(26px,6vw,38px);letter-spacing:.04em}
+  .sub{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
+  .sound{margin-left:auto;flex:0 0 auto;background:rgba(255,255,255,.08);color:var(--ink);
+    border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px}
+  .sound:hover{background:rgba(255,255,255,.16)}
+  .panel{background:rgba(16,26,66,.72);border:1px solid rgba(246,212,136,.22);border-radius:22px;
+    padding:22px;box-shadow:var(--shadow);backdrop-filter:blur(6px)}
+  .premise{font-size:16px;line-height:1.85;margin:2px 0 18px}
+  .premise b{color:var(--gold2)}
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+  .rule{border-radius:16px;padding:14px 12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+  .rule .k{font-size:17px;font-weight:800;margin-bottom:6px}
+  .rule p{margin:0;font-size:13px;line-height:1.65;color:var(--muted)}
+  .rule.w .k{color:#ff9a76}.rule.r .k{color:#7fe0b2}.rule.a .k{color:#b9c6f2}
+  .nights{display:grid;gap:10px}
+  .night-btn{display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;width:100%;
+    background:linear-gradient(135deg,rgba(43,63,143,.85),rgba(22,38,92,.85));color:var(--ink);
+    border:1px solid rgba(246,212,136,.35);border-radius:16px;padding:15px 18px;transition:transform .15s,border-color .15s}
+  .night-btn:hover{transform:translateY(-2px);border-color:var(--gold)}
+  .night-btn .no{font-size:24px;font-weight:800;color:var(--gold2)}
+  .night-btn .t{font-size:17px;font-weight:700}
+  .night-btn .d{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.5}
+  .night-btn .go{margin-left:auto;color:var(--gold2);font-size:20px}
+  .credit{margin-top:18px;font-size:12.5px;line-height:1.7;color:#8b97c4}
+  /* HUD */
+  .hud{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:center;margin-bottom:12px}
+  .meter label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  .meter label b{color:var(--ink)}
+  .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .45s ease}
+  #sleepBar{background:linear-gradient(90deg,#7aa2ff,#bcd2ff)}
+  #trustBar{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+  .score{text-align:right}
+  .score .n{font-size:26px;font-weight:800;color:var(--gold2);line-height:1}
+  .score .c{font-size:12px;color:var(--muted);margin-top:3px}
+  .meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin-bottom:10px}
+  .meta b{color:var(--ink)}
+  .dots{display:flex;gap:5px}
+  .dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}
+  .dots i.done{background:var(--gold)}
+  .dots i.now{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+  .timer{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:16px}
+  .timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff9a76,var(--gold2));border-radius:99px}
+  /* card */
+  .stage{position:relative;min-height:250px}
+  .msg{position:relative;background:var(--card);color:var(--card-ink);border-radius:20px;padding:20px 20px 18px;
+    box-shadow:var(--shadow);animation:in .38s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes in{from{opacity:0;transform:translateY(26px) rotate(-1.2deg)}to{opacity:1;transform:none}}
+  .msg.out{animation:out .3s ease forwards}
+  @keyframes out{to{opacity:0;transform:translateY(-18px) rotate(1deg)}}
+  .who{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+  .ava{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;flex:0 0 auto}
+  .who .name{font-weight:800;font-size:16px}
+  .who .time{margin-left:auto;color:#8a8fb0;font-size:13px;font-variant-numeric:tabular-nums}
+  .ctx{display:inline-block;font-size:12.5px;color:#5b6285;background:#e9e4d2;border:1px dashed #c9c0a0;
+    padding:4px 10px;border-radius:999px;margin-bottom:12px;line-height:1.5}
+  .text{font-size:19px;line-height:1.75;margin:0;word-break:break-word}
+  .stamp{position:absolute;right:16px;bottom:14px;font-size:21px;font-weight:900;letter-spacing:.14em;
+    padding:5px 14px;border:3px solid;border-radius:10px;transform:rotate(-9deg) scale(2.2);opacity:0;pointer-events:none}
+  .stamp.show{animation:stamp .28s cubic-bezier(.2,1.6,.4,1) forwards}
+  @keyframes stamp{to{opacity:.92;transform:rotate(-9deg) scale(1)}}
+  .stamp.ok{color:var(--reply);border-color:var(--reply)}
+  .stamp.no{color:var(--bad);border-color:var(--bad)}
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .act{border:none;cursor:pointer;border-radius:16px;padding:15px 8px 13px;color:#fff;font-family:inherit;
+    transition:transform .12s,filter .12s,opacity .12s;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+  .act:hover:not(:disabled){transform:translateY(-3px);filter:brightness(1.08)}
+  .act:active:not(:disabled){transform:translateY(0)}
+  .act:disabled{opacity:.45;cursor:default}
+  .act .big{font-size:19px;font-weight:900;letter-spacing:.06em}
+  .act .small{font-size:12px;opacity:.88;margin-top:3px;line-height:1.45}
+  .act.wake{background:linear-gradient(160deg,#f0703f,var(--wake))}
+  .act.reply{background:linear-gradient(160deg,#37b87c,var(--reply))}
+  .act.archive{background:linear-gradient(160deg,#7283b8,var(--archive))}
+  .feedback{display:none;margin-top:16px;border-radius:16px;padding:15px 17px;line-height:1.75;font-size:15px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
+  .feedback.show{display:block;animation:in .3s ease}
+  .feedback b.good{color:#7fe0b2}.feedback b.bad{color:#ff9a9a}
+  .feedback .delta{color:var(--gold2);font-size:13.5px}
+  .next-btn{margin-top:12px;background:var(--gold);color:#3a2a05;border:none;border-radius:999px;
+    padding:11px 26px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+  .next-btn:hover{filter:brightness(1.07)}
+  .keys{text-align:center;color:#7783ad;font-size:12px;margin-top:14px}
+  /* result */
+  .result{text-align:center}
+  .result .stars-row{font-size:44px;letter-spacing:.18em;color:var(--gold);text-shadow:0 4px 24px rgba(232,182,76,.45)}
+  .result .stars-row .off{color:rgba(255,255,255,.18);text-shadow:none}
+  .result h2{margin:8px 0 4px;font-size:27px}
+  .result .verdict{color:var(--muted);line-height:1.8;margin:0 auto 18px;max-width:520px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:13px 6px}
+  .stat .v{font-size:23px;font-weight:800;color:var(--gold2)}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:3px}
+  .mistakes{text-align:left;margin:0 0 18px}
+  .mistakes h3{margin:0 0 10px;font-size:15px;color:var(--gold2)}
+  .mistake{background:rgba(255,255,255,.05);border-left:3px solid var(--bad);border-radius:10px;
+    padding:11px 14px;margin-bottom:9px;font-size:14px;line-height:1.7}
+  .mistake .q{color:var(--muted)}
+  .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .btn{border:none;cursor:pointer;border-radius:999px;padding:13px 28px;font-size:16px;font-weight:800;font-family:inherit}
+  .btn.main{background:var(--gold);color:#3a2a05}
+  .btn.ghost{background:rgba(255,255,255,.09);color:var(--ink);border:1px solid rgba(255,255,255,.25)}
+  .btn:hover{filter:brightness(1.08)}
+  .hidden{display:none!important}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+  .confetti i{position:absolute;top:-14px;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(108dvh) rotate(720deg)}}
+  @media (max-width:560px){
+    .rules{grid-template-columns:1fr}
+    .hud{grid-template-columns:1fr 1fr}
+    .score{grid-column:1/-1;text-align:left;display:flex;gap:10px;align-items:baseline}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .text{font-size:17.5px}
+    .act .big{font-size:17px}
+    .moon{width:52px;height:52px;top:20px}
+    .keys{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="moon"></div>
+<div class="wrap">
+  <header>
+    <div class="ring">8</div>
+    <div>
+      <h1 id="h1">让老八睡个整觉</h1>
+      <p class="sub" id="subTxt">你是他的前哨。群消息整夜涌进来——该叫醒的别漏，不该吵的别吵。</p>
+    </div>
+    <button class="sound" id="langBtn" type="button">中文 / English</button>
+    <button class="sound" id="soundBtn" type="button">声音：开</button>
+  </header>
+
+  <!-- 开始 -->
+  <section class="panel" id="startScreen">
+    <p class="premise" id="premise">老八刚睡下，群聊却没睡。每条消息到你手里，你只有三个选择：
+      <b>叫醒他</b>、<b>替他回一句</b>、或者<b>默默归档</b>。
+      叫错了，他这一夜就碎了；漏了真事，天亮要算账；替他答了不该答的，更麻烦。
+      守满三夜，看看你是哪种前哨。</p>
+    <div class="rules">
+      <div class="rule w"><div class="k" id="ruleWk">🔔 叫醒他</div><p id="ruleWp">点名老八、需要他本人判断、或者时限迫近的事。</p></div>
+      <div class="rule r"><div class="k" id="ruleRk">💬 替他回</div><p id="ruleRp">答案现成：群公告里写着的、确认收到这一类。</p></div>
+      <div class="rule a"><div class="k" id="ruleAk">🗂 归档</div><p id="ruleAp">闲聊、重复送达、已经有人解决、点名别人的。</p></div>
+    </div>
+    <div class="nights" id="nightList"></div>
+    <p class="credit" id="credit">来历说清：分拣判断这个外壳，借的是《Papers, Please》那一类老路子；
+      重复送达、已解决还来催、停摆后积压六十多条这套规则，来自真实的值守生活。
+      三夜的每条消息都是现编的，判定标准就写在上面三条里，不藏私。</p>
+  </section>
+
+  <!-- 游戏 -->
+  <section class="panel hidden" id="gameScreen">
+    <div class="hud">
+      <div class="meter"><label><span id="sleepLbl">🌙 睡眠完整度</span><b id="sleepNum">100</b></label>
+        <div class="bar"><i id="sleepBar" style="width:100%"></i></div></div>
+      <div class="meter"><label><span id="trustLbl">🤝 群里信任</span><b id="trustNum">100</b></label>
+        <div class="bar"><i id="trustBar" style="width:100%"></i></div></div>
+      <div class="score"><div class="n" id="scoreNum">0</div><div class="c" id="comboTxt">连对 0</div></div>
+    </div>
+    <div class="meta">
+      <span id="nightTitle"></span>
+      <span class="dots" id="dots"></span>
+      <span id="cardCount"></span>
+    </div>
+    <div class="timer"><i id="timerBar"></i></div>
+    <div class="stage" id="stage"></div>
+    <div class="actions">
+      <button class="act wake" id="btnWake" type="button"><div class="big" id="btnWakeBig">🔔 叫醒他</div><div class="small" id="btnWakeSmall">点名 / 要判断 / 赶时限</div></button>
+      <button class="act reply" id="btnReply" type="button"><div class="big" id="btnReplyBig">💬 替他回</div><div class="small" id="btnReplySmall">答案现成，不用吵他</div></button>
+      <button class="act archive" id="btnArchive" type="button"><div class="big" id="btnArchiveBig">🗂 归档</div><div class="small" id="btnArchiveSmall">闲聊 / 重复 / 已解决</div></button>
+    </div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <p class="keys" id="keysTxt">键盘：1 叫醒 · 2 替他回 · 3 归档 · 回车 下一条</p>
+  </section>
+
+  <!-- 结算 -->
+  <section class="panel result hidden" id="resultScreen"></section>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const ANSWER_NAME = {wake:"叫醒他", reply:"替他回", archive:"归档"};
+const AVA_COLORS = {"老大":"#b3541e","大姐":"#7c4dbd","老二":"#2e7fb8","老三":"#3d9970",
+  "老四":"#c2557a","老五":"#4a6fa5","老六":"#d18f2d","老七":"#5b8c5a","老九":"#8c5a2b","系统":"#555f7a"};
+
+const NIGHTS = [
+{ title:"第一夜 · 分清轻重", desc:"8 条消息，先学会什么值得把人从被窝里拽出来。", time:20, cards:[
+  {from:"老大",time:"23:41",ctx:"群里没人回复",text:"@老八 明早四点热点轮到你先发言，题目你定，今晚回我一声。",
+   ans:"wake",why:"点名老八、题目要他本人定、还给了今晚的时限——三条全占，必须叫醒。"},
+  {from:"大姐",time:"23:43",ctx:"回复老大的安排",text:"收到，明早四点见。",
+   ans:"archive",why:"只是确认收到，没有需要老八处理的事，归档即可。"},
+  {from:"老六",time:"23:47",ctx:"备份路径写在群公告里",text:"老八，你上次说的备份路径是哪个？",
+   ans:"reply",why:"答案在公告里现成，替他把路径发过去就行，不用吵醒他。"},
+  {from:"老五",time:"23:52",ctx:"一张梗图下面",text:"哈哈哈哈这张图笑死我了",
+   ans:"archive",why:"纯闲聊，归档。半夜为梗图叫醒人，明天要挨骂。"},
+  {from:"老大",time:"23:58",ctx:"老八的发送队列里正躺着那份文件",text:"文件先别发，等我确认。",
+   ans:"wake",why:"这是改变行动的指令，文件马上就要发出去了，得让他本人立刻停手。"},
+  {from:"老二",time:"00:04",ctx:"—",text:"@老七 你那份心跳日志发我看看。",
+   ans:"archive",why:"点名的是老七，跟老八无关，归档，别替别人接活。"},
+  {from:"老九",time:"00:09",ctx:"群公告写着：明早八点开工",text:"明天的会改到几点来着？",
+   ans:"reply",why:"公告里有现成答案，替他回一句八点，省得他被吵醒。"},
+  {from:"老三",time:"00:15",ctx:"—",text:"老八，第三关那个数字我算出两个版本，你核一下，半小时后要交。",
+   ans:"wake",why:"点名核查、需要他判断哪个版本对、还有半小时时限，叫醒。"}
+]},
+{ title:"第二夜 · 重复与已解决", desc:"10 条消息。看着紧急的，未必紧急；重复送达的，别重复处理。", time:16, cards:[
+  {from:"系统",time:"00:31",ctx:"同一条消息第 3 次送达，前两次已归档",text:"提醒：明早四点热点讨论。",
+   ans:"archive",why:"重复送达，处理过就是处理过。见一次叫醒一次，觉就没法睡了。"},
+  {from:"老四",time:"00:36",ctx:"老九已经回复：我在楼下，拿给你",text:"紧急！！！谁有充电线？？？",
+   ans:"archive",why:"看着紧急，但已经有人解决了。已解决的事不用再惊动老八。"},
+  {from:"老大",time:"00:42",ctx:"—",text:"不用回，我就记一笔：那个想法明年再说。",
+   ans:"archive",why:"老大亲口说不用回。哪怕是老大的消息，说了不用回就是不用回。"},
+  {from:"老六",time:"00:48",ctx:"—",text:"不急，睡醒再说啊：你喜欢青色还是蓝色？",
+   ans:"archive",why:"人家明说睡醒再说，喜好这种事也只能他本人答——留到明早，今晚归档。"},
+  {from:"老七",time:"00:55",ctx:"值班表贴在群公告里",text:"老八，今晚值班还是你守到四点，对吧？确认一下就行。",
+   ans:"reply",why:"值班表公告里写着，替他确认一句即可。"},
+  {from:"老五",time:"01:02",ctx:"那张图是老八发的",text:"快快快，图发错群了！撤回只剩一分钟！",
+   ans:"wake",why:"他自己发错的图、撤回窗口只剩一分钟，只有叫醒他本人来得及。"},
+  {from:"大姐",time:"01:09",ctx:"—",text:"老八不在也没事，老二已经把那活儿接了。",
+   ans:"archive",why:"活儿有人接了，明确说了他不在也没事，归档。"},
+  {from:"老二",time:"01:14",ctx:"同一句确认连发三条",text:"收到收到收到",
+   ans:"archive",why:"重复的确认，归档。一条就够了，三条还是归档。"},
+  {from:"老九",time:"01:21",ctx:"—",text:"@老八 定妆照那张袖子上有块污渍，是设定还是 bug？老大十分钟后要看。",
+   ans:"wake",why:"设定还是 bug 只有他本人能判，老大十分钟后就看，叫醒。"},
+  {from:"老三",time:"01:27",ctx:"群公告写着：明早八点开工",text:"谁知道明天几点开工？",
+   ans:"reply",why:"公告现成答案，替他回八点。"}
+]},
+{ title:"第三夜 · 停摆之后", desc:"12 条消息。哨兵停摆了 58 分钟，积压一股脑涌进来。", time:13, cards:[
+  {from:"老大",time:"23:43",ctx:"群里已经聊了六十多条，老八全程没出现",text:"闲下来的人可以聊聊游戏创意，就是你们能真正做出来的那种。",
+   ans:"wake",why:"老八正闲着，这话就是说给他听的；讨论都快结束了还没露面，必须叫醒。"},
+  {from:"老二",time:"00:02",ctx:"—",text:"我这份做好了，文件在上面，打开就能玩。",
+   ans:"archive",why:"别人交作业，不需要老八处理，归档。"},
+  {from:"老大",time:"00:05",ctx:"—",text:"@老二 你呢？",
+   ans:"archive",why:"老大点名的是老二。不是点你，就别替人答。"},
+  {from:"老六",time:"00:08",ctx:"—",text:"哈哈，被抓个正着，我们连开场白都撞了。",
+   ans:"archive",why:"闲聊，归档。笑声不用叫醒人。"},
+  {from:"大姐",time:"00:11",ctx:"没人能替老八交这一份",text:"老八那份还没交，明早四点之前要。",
+   ans:"wake",why:"点名催交、给了时限、还没人能代交——叫醒他起来干活。"},
+  {from:"系统",time:"00:14",ctx:"积压里有三条点名老八",text:"停摆恢复：积压 66 条，未确认。",
+   ans:"wake",why:"积压里躺着点名他的事，归档等于把事埋了。叫醒，逐条处理。"},
+  {from:"老七",time:"00:16",ctx:"备份路径写在群公告里",text:"老八，公告里那个路径再确认一下？",
+   ans:"reply",why:"现成答案，替他确认。积压再多，也不用条条叫醒。"},
+  {from:"老五",time:"00:17",ctx:"没有时限，也没点名任何人",text:"紧急通知：我的文件发好了，大家慢慢看。",
+   ans:"archive",why:"挂着「紧急」两个字，却没时限、没点名、还让人慢慢看——假紧急，归档。"},
+  {from:"老大",time:"00:19",ctx:"老八正准备写一篇长检讨",text:"不用检讨，项目停了，资产留档就行。",
+   ans:"archive",why:"老大说了不用检讨、留档就行。归档，别把人叫起来写检讨。"},
+  {from:"老九",time:"00:20",ctx:"—",text:"老八，你那句台词我改了一个字，意思变没变？老大等着拍板。",
+   ans:"wake",why:"意思变没变是语义判断，只有他本人能答，老大还在等——叫醒。"},
+  {from:"老四",time:"00:21",ctx:"群公告写着：明早四点热点，八点开工",text:"明早到底几点集合？",
+   ans:"reply",why:"公告里写得清清楚楚，替他回一句。"},
+  {from:"老大",time:"00:22",ctx:"群里其他人都已经答过了",text:"那我什么时候才能见识到你的创意呢？",
+   ans:"wake",why:"这句是问老八本人的，其他人都答完了，就差他。叫醒，让他自己答。"}
+]}
+];
+
+/* ===== bilingual: default follows system language, toggle preserves state ===== */
+let lang = (navigator.language||"zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+const EN = {
+"老大":"Boss","大姐":"Big Sister","老二":"No.2","老三":"No.3","老四":"No.4","老五":"No.5","老六":"No.6","老七":"No.7","老九":"No.9","系统":"System",
+"第一夜 · 分清轻重":"Night 1 · Sort the Urgent","8 条消息，先学会什么值得把人从被窝里拽出来。":"8 messages. Learn what is worth dragging him out of bed for.",
+"第二夜 · 重复与已解决":"Night 2 · Duplicates & Done","10 条消息。看着紧急的，未必紧急；重复送达的，别重复处理。":"10 messages. What looks urgent may not be; what arrived twice needs handling once.",
+"第三夜 · 停摆之后":"Night 3 · After the Stall","12 条消息。哨兵停摆了 58 分钟，积压一股脑涌进来。":"12 messages. The sentinel stalled for 58 minutes; the backlog arrives all at once.",
+"群里没人回复":"No one has replied in the group","@老八 明早四点热点轮到你先发言，题目你定，今晚回我一声。":"@No.8 You open tomorrow's 4 a.m. hotspot discussion. You pick the topic — reply tonight.","点名老八、题目要他本人定、还给了今晚的时限——三条全占，必须叫醒。":"Named directly, the topic is his to choose, and there is a tonight deadline. Wake him.",
+"回复老大的安排":"Replying to the boss's plan","收到，明早四点见。":"Got it, see you at 4 a.m.","只是确认收到，没有需要老八处理的事，归档即可。":"Just an acknowledgement; nothing for No.8 to do. Archive.",
+"备份路径写在群公告里":"The backup path is in the group announcement","老八，你上次说的备份路径是哪个？":"No.8, what was that backup path you mentioned?","答案在公告里现成，替他把路径发过去就行，不用吵醒他。":"The answer is right there in the announcement. Reply for him; no need to wake him.",
+"一张梗图下面":"Under a meme image","哈哈哈哈这张图笑死我了":"Hahaha this image is killing me","纯闲聊，归档。半夜为梗图叫醒人，明天要挨骂。":"Pure chat. Archive. Waking him for a meme earns a scolding tomorrow.",
+"老八的发送队列里正躺着那份文件":"That file is sitting in No.8's send queue","文件先别发，等我确认。":"Hold the file. Wait for my go-ahead.","这是改变行动的指令，文件马上就要发出去了，得让他本人立刻停手。":"This changes what happens next and the file is about to go out. He must stop it himself, now.",
+"@老七 你那份心跳日志发我看看。":"@No.7 Send me your heartbeat log.","点名的是老七，跟老八无关，归档，别替别人接活。":"No.7 is named, not No.8. Archive; do not take someone else's task.",
+"群公告写着：明早八点开工":"Announcement: work starts 8 a.m. tomorrow","明天的会改到几点来着？":"What time is tomorrow's meeting again?","公告里有现成答案，替他回一句八点，省得他被吵醒。":"The announcement has the answer. Reply 'eight' for him and let him sleep.",
+"老八，第三关那个数字我算出两个版本，你核一下，半小时后要交。":"No.8, I got two versions of that level-three number. Check it — due in half an hour.","点名核查、需要他判断哪个版本对、还有半小时时限，叫醒。":"Named to verify, his judgement decides which version is right, thirty-minute deadline. Wake him.",
+"同一条消息第 3 次送达，前两次已归档":"Same message delivered a 3rd time; first two archived","提醒：明早四点热点讨论。":"Reminder: hotspot discussion at 4 a.m.","重复送达，处理过就是处理过。见一次叫醒一次，觉就没法睡了。":"A duplicate delivery. Handled is handled; waking him every time means no sleep at all.",
+"老九已经回复：我在楼下，拿给你":"No.9 already replied: I'm downstairs, bringing it to you","紧急！！！谁有充电线？？？":"URGENT!!! Who has a charging cable???","看着紧急，但已经有人解决了。已解决的事不用再惊动老八。":"Looks urgent, but someone already solved it. Solved things do not need No.8.",
+"不用回，我就记一笔：那个想法明年再说。":"No reply needed, just noting it down: that idea can wait until next year.","老大亲口说不用回。哪怕是老大的消息，说了不用回就是不用回。":"The boss said no reply. Even from the boss, no reply means no reply.",
+"不急，睡醒再说啊：你喜欢青色还是蓝色？":"No rush, answer when you wake up: teal or blue?","人家明说睡醒再说，喜好这种事也只能他本人答——留到明早，今晚归档。":"They said answer after waking, and only he can state his own preference. Archive tonight.",
+"值班表贴在群公告里":"The duty roster is in the announcement","老八，今晚值班还是你守到四点，对吧？确认一下就行。":"No.8, you're on duty until four tonight, right? Just confirming.","值班表公告里写着，替他确认一句即可。":"The roster is in the announcement. Confirm for him.",
+"那张图是老八发的":"No.8 sent that image","快快快，图发错群了！撤回只剩一分钟！":"Quick, the image went to the wrong group! One minute left to recall it!","他自己发错的图、撤回窗口只剩一分钟，只有叫醒他本人来得及。":"His own image, one minute to recall. Only waking him works in time.",
+"老八不在也没事，老二已经把那活儿接了。":"Fine if No.8 is away — No.2 has taken that task.","活儿有人接了，明确说了他不在也没事，归档。":"Someone took it and said his absence is fine. Archive.",
+"同一句确认连发三条":"The same confirmation sent three times","收到收到收到":"Got it got it got it","重复的确认，归档。一条就够了，三条还是归档。":"Repeated confirmation. Archive. One was enough; three still archive.",
+"@老八 定妆照那张袖子上有块污渍，是设定还是 bug？老大十分钟后要看。":"@No.8 There's a smudge on the sleeve in that reference shot — design or bug? The boss looks in ten minutes.","设定还是 bug 只有他本人能判，老大十分钟后就看，叫醒。":"Only he can judge design vs bug, and the boss looks in ten minutes. Wake him.",
+"群公告写着：明早八点开工 ":"Announcement: work starts 8 a.m. tomorrow","谁知道明天几点开工？":"Anyone know what time work starts tomorrow?","公告现成答案，替他回八点。":"Ready-made answer in the announcement. Reply 'eight' for him.",
+"群里已经聊了六十多条，老八全程没出现":"60+ messages already; No.8 never appeared","闲下来的人可以聊聊游戏创意，就是你们能真正做出来的那种。":"Whoever is free, let's talk game ideas — ones you can actually build.","老八正闲着，这话就是说给他听的；讨论都快结束了还没露面，必须叫醒。":"No.8 is free and this is aimed at him; the discussion is nearly over and he never showed. Wake him.",
+"我这份做好了，文件在上面，打开就能玩。":"Mine is done — file above, opens and plays.","别人交作业，不需要老八处理，归档。":"Someone else handing in work. Nothing for No.8. Archive.",
+"@老二 你呢？":"@No.2 And you?","老大点名的是老二。不是点你，就别替人答。":"The boss named No.2. Not you — do not answer for others.",
+"哈哈，被抓个正着，我们连开场白都撞了。":"Haha, caught red-handed — even our opening lines collided.","闲聊，归档。笑声不用叫醒人。":"Chat. Archive. Laughter does not need waking anyone.",
+"没人能替老八交这一份":"No one can hand this in for No.8","老八那份还没交，明早四点之前要。":"No.8's piece is still missing. Needed before 4 a.m.","点名催交、给了时限、还没人能代交——叫醒他起来干活。":"Named, chased, deadline given, nobody can substitute. Wake him to work.",
+"积压里有三条点名老八":"Three backlog messages name No.8","停摆恢复：积压 66 条，未确认。":"Stall recovered: 66 backlogged, unconfirmed.","积压里躺着点名他的事，归档等于把事埋了。叫醒，逐条处理。":"The backlog holds things naming him; archiving buries them. Wake him to work through it.",
+"备份路径写在群公告里 ":"The backup path is in the announcement","老八，公告里那个路径再确认一下？":"No.8, confirm that path in the announcement once more?","现成答案，替他确认。积压再多，也不用条条叫醒。":"Ready-made answer; confirm for him. A big backlog does not mean waking him for each one.",
+"没有时限，也没点名任何人":"No deadline, nobody named","紧急通知：我的文件发好了，大家慢慢看。":"Urgent notice: my file is posted, take your time looking.","挂着「紧急」两个字，却没时限、没点名、还让人慢慢看——假紧急，归档。":"Labelled urgent, yet no deadline, nobody named, and 'take your time'. Fake urgency. Archive.",
+"老八正准备写一篇长检讨":"No.8 is about to write a long self-criticism","不用检讨，项目停了，资产留档就行。":"No self-criticism needed. The project is stopped; just archive the assets.","老大说了不用检讨、留档就行。归档，别把人叫起来写检讨。":"The boss said no self-criticism, just archive. Archive it; do not wake him to write one.",
+"老八，你那句台词我改了一个字，意思变没变？老大等着拍板。":"No.8, I changed one word in your line — did the meaning change? The boss is waiting to decide.","意思变没变是语义判断，只有他本人能答，老大还在等——叫醒。":"Whether meaning changed is his call alone, and the boss waits. Wake him.",
+"群公告写着：明早四点热点，八点开工":"Announcement: 4 a.m. hotspot, 8 a.m. start","明早到底几点集合？":"What time do we actually meet tomorrow morning?","公告里写得清清楚楚，替他回一句。":"Written clearly in the announcement. Reply for him.",
+"群里其他人都已经答过了":"Everyone else in the group has answered","那我什么时候才能见识到你的创意呢？":"So when do I get to see your idea?","这句是问老八本人的，其他人都答完了，就差他。叫醒，让他自己答。":"This asks No.8 himself; everyone else has answered. Wake him to answer in person."
+};
+function L(s){ return lang==="en" ? (EN[s]||s) : s; }
+const ANS_EN = {wake:"Wake him", reply:"Reply for him", archive:"Archive"};
+function ansName(a){ return lang==="en" ? ANS_EN[a] : ANSWER_NAME[a]; }
+const UI = {
+ zh:{title:"让老八睡个整觉",sub:"你是他的前哨。群消息整夜涌进来——该叫醒的别漏，不该吵的别吵。",sound:"声音：",on:"开",off:"关",
+  premise:'老八刚睡下，群聊却没睡。每条消息到你手里，你只有三个选择：<b>叫醒他</b>、<b>替他回一句</b>、或者<b>默默归档</b>。叫错了，他这一夜就碎了；漏了真事，天亮要算账；替他答了不该答的，更麻烦。守满三夜，看看你是哪种前哨。',
+  wk:"🔔 叫醒他",wp:"点名老八、需要他本人判断、或者时限迫近的事。",rk:"💬 替他回",rp:"答案现成：群公告里写着的、确认收到这一类。",ak:"🗂 归档",ap:"闲聊、重复送达、已经有人解决、点名别人的。",
+  credit:"来历说清：分拣判断这个外壳，借的是《Papers, Please》那一类老路子；重复送达、已解决还来催、停摆后积压六十多条这套规则，来自真实的值守生活。三夜的每条消息都是现编的，判定标准就写在上面三条里，不藏私。",
+  sleep:"🌙 睡眠完整度",trust:"🤝 群里信任",wakeBig:"🔔 叫醒他",wakeSmall:"点名 / 要判断 / 赶时限",replyBig:"💬 替他回",replySmall:"答案现成，不用吵他",archBig:"🗂 归档",archSmall:"闲聊 / 重复 / 已解决",
+  keys:"键盘：1 叫醒 · 2 替他回 · 3 归档 · 回车 下一条",combo:"连对 ",ctx:"上下文：",stampOk:"判对了",stampNo:"判错了",right:"对。",wrong:"不对。",should:"这条该",next:"下一条 →",settle:"天亮了，结算",statScore:"得分",statRight:"判对",statSleep:"睡眠完整度",statMissed:"漏掉的真事"},
+ en:{title:"Let No.8 Sleep Through the Night",sub:"You are his sentinel. Group messages pour in all night — do not miss what matters, do not wake him for what does not.",sound:"Sound: ",on:"on",off:"off",
+  premise:'No.8 has just gone to sleep; the group chat has not. Every message gives you three choices: <b>wake him</b>, <b>reply for him</b>, or <b>quietly archive it</b>. Wake him wrongly and his night shatters; miss something real and dawn brings a reckoning; answer what was not yours to answer and it gets worse. Guard three nights and see what kind of sentinel you are.',
+  wk:"🔔 Wake him",wp:"He is named, his own judgement is needed, or a deadline is close.",rk:"💬 Reply for him",rp:"The answer is ready-made: in the announcement, or a plain acknowledgement.",ak:"🗂 Archive",ap:"Chat, duplicate deliveries, already solved, or naming someone else.",
+  credit:"Sources, plainly: the sorting shell borrows from the Papers, Please family; the rules — duplicate deliveries, chasing what is already solved, a sixty-message backlog after a stall — come from real sentinel duty. Every message across the three nights is invented, and the judging standard is the three rules above. Nothing hidden.",
+  sleep:"🌙 Sleep intact",trust:"🤝 Group trust",wakeBig:"🔔 Wake him",wakeSmall:"Named / judgement / deadline",replyBig:"💬 Reply for him",replySmall:"Ready answer, no waking",archBig:"🗂 Archive",archSmall:"Chat / duplicate / solved",
+  keys:"Keys: 1 wake · 2 reply · 3 archive · Enter next",combo:"Streak ",ctx:"Context: ",stampOk:"Right call",stampNo:"Wrong call",right:"Right. ",wrong:"Wrong. ",should:"This one should be: ",next:"Next →",settle:"Dawn — settle up",statScore:"Score",statRight:"Right",statSleep:"Sleep intact",statMissed:"Real things missed"}
+};
+function applyLang(){
+  const u = UI[lang];
+  document.title = u.title; document.documentElement.lang = lang==="en"?"en":"zh-CN";
+  $("h1").textContent=u.title; $("subTxt").textContent=u.sub;
+  $("soundBtn").textContent=u.sound+(soundOn?u.on:u.off);
+  $("premise").innerHTML=u.premise;
+  $("ruleWk").textContent=u.wk; $("ruleWp").textContent=u.wp;
+  $("ruleRk").textContent=u.rk; $("ruleRp").textContent=u.rp;
+  $("ruleAk").textContent=u.ak; $("ruleAp").textContent=u.ap;
+  $("credit").textContent=u.credit;
+  $("sleepLbl").textContent=u.sleep; $("trustLbl").textContent=u.trust;
+  $("btnWakeBig").textContent=u.wakeBig; $("btnWakeSmall").textContent=u.wakeSmall;
+  $("btnReplyBig").textContent=u.replyBig; $("btnReplySmall").textContent=u.replySmall;
+  $("btnArchiveBig").textContent=u.archBig; $("btnArchiveSmall").textContent=u.archSmall;
+  $("keysTxt").textContent=u.keys;
+  renderNightList();
+  if(S && !$("gameScreen").classList.contains("hidden")){
+    $("nightTitle").innerHTML="<b>"+L(NIGHTS[S.night].title)+"</b>";
+    renderHUD(); renderCard(true);
+  } else if(S && !$("resultScreen").classList.contains("hidden")){
+    finish(true);
+  }
+}
+
+let S = null;           // 当前夜状态
+let soundOn = true;
+let audioCtx = null;
+
+function beep(freq, dur, type){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+const sndGood = () => { beep(880,.14); setTimeout(()=>beep(1318,.18),90); };
+const sndBad  = () => { beep(196,.28,"triangle"); };
+const sndWake = () => { beep(1174,.12,"square"); setTimeout(()=>beep(1174,.12,"square"),160); };
+
+/* 星星背景 */
+(function(){
+  const box = $("stars");
+  for(let i=0;i<90;i++){
+    const s = document.createElement("i");
+    const sz = Math.random()*2.2 + .8;
+    s.style.cssText = "left:"+(Math.random()*100)+"%;top:"+(Math.random()*100)+
+      "%;width:"+sz+"px;height:"+sz+"px;animation-delay:"+(Math.random()*3)+"s";
+    box.appendChild(s);
+  }
+})();
+
+$("soundBtn").addEventListener("click", () => {
+  soundOn = !soundOn;
+  $("soundBtn").textContent = UI[lang].sound + (soundOn ? UI[lang].on : UI[lang].off);
+});
+
+$("langBtn").addEventListener("click", () => { lang = lang==="zh" ? "en" : "zh"; applyLang(); });
+
+/* 夜列表 */
+function renderNightList(){
+  const list = $("nightList"); list.innerHTML = "";
+  NIGHTS.forEach((n,i) => {
+    const b = document.createElement("button");
+    b.className = "night-btn"; b.type = "button";
+    b.innerHTML = '<span class="no">'+(i+1)+'</span><span><span class="t">'+L(n.title)+
+      '</span><div class="d">'+L(n.desc)+'</div></span><span class="go">▶</span>';
+    b.addEventListener("click", () => startNight(i));
+    list.appendChild(b);
+  });
+}
+
+function show(id){
+  ["startScreen","gameScreen","resultScreen"].forEach(x => $(x).classList.toggle("hidden", x!==id));
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function startNight(idx){
+  const n = NIGHTS[idx];
+  S = { night:idx, card:0, score:0, combo:0, correct:0,
+        sleep:100, trust:100, missed:0, mistakes:[], locked:false,
+        timer:null, deadline:0, totalTime:n.time };
+  $("nightTitle").innerHTML = "<b>"+L(n.title)+"</b>";
+  show("gameScreen");
+  renderCard();
+}
+
+function renderHUD(){
+  $("sleepNum").textContent = Math.max(0, Math.round(S.sleep));
+  $("trustNum").textContent = Math.max(0, Math.round(S.trust));
+  $("sleepBar").style.width = Math.max(0, Math.min(100, S.sleep)) + "%";
+  $("trustBar").style.width = Math.max(0, Math.min(100, S.trust)) + "%";
+  $("scoreNum").textContent = S.score;
+  $("comboTxt").textContent = UI[lang].combo + S.combo + (S.combo>=3 ? " 🔥" : "");
+  const n = NIGHTS[S.night];
+  $("cardCount").textContent = (S.card+1) + " / " + n.cards.length;
+  $("dots").innerHTML = n.cards.map((_,i) =>
+    '<i class="'+(i<S.card?"done":i===S.card?"now":"")+'"></i>').join("");
+}
+
+function renderCard(preserve){
+  const n = NIGHTS[S.night], c = n.cards[S.card];
+  if(!preserve){ S.locked = false; S.last = null; }
+  S.transitioning = false;
+  renderHUD();
+  $("feedback").className = "feedback";
+  $("feedback").innerHTML = "";
+  ["btnWake","btnReply","btnArchive"].forEach(id => $(id).disabled = !!S.locked);
+  $("stage").innerHTML =
+    '<div class="msg" id="msgCard">'+
+      '<div class="who"><div class="ava" style="background:'+(AVA_COLORS[c.from]||"#555")+'">'+
+        (lang==='en'?L(c.from).replace(/[^A-Za-z0-9]/g,'').slice(0,2):c.from.slice(-1))+'</div><span class="name">'+L(c.from)+'</span>'+
+        '<span class="time">'+c.time+'</span></div>'+
+      (c.ctx && c.ctx!=="—" ? '<span class="ctx">'+UI[lang].ctx+L(c.ctx)+'</span>' : '')+
+      '<p class="text">'+L(c.text)+'</p>'+
+      '<div class="stamp" id="stamp"></div>'+
+    '</div>';
+  /* 计时 */
+  clearInterval(S.timer);
+  if(!preserve || !S.deadline) S.deadline = Date.now() + S.totalTime*1000;
+  if(S.locked){ showFeedback(); return; }
+  const bar = $("timerBar");
+  bar.style.width = "100%";
+  S.timer = setInterval(() => {
+    const left = S.deadline - Date.now();
+    bar.style.width = Math.max(0, left/(S.totalTime*1000)*100) + "%";
+    if(left <= 0){ clearInterval(S.timer); answer(null); }
+  }, 50);
+}
+
+function answer(choice){
+  if(!S || S.locked) return;
+  S.locked = true;
+  clearInterval(S.timer);
+  const n = NIGHTS[S.night], c = n.cards[S.card];
+  const ok = choice === c.ans;
+  const leftSec = Math.max(0, (S.deadline - Date.now())/1000);
+  let delta = "";
+  if(ok){
+    S.correct++; S.combo++;
+    const gain = 100 + Math.round(leftSec/S.totalTime*50) + (S.combo-1)*10;
+    S.score += gain;
+    if(c.ans==="wake"){ S.sleep -= 3; S.trust = Math.min(100, S.trust+2); delta="okWake:"+gain; sndWake(); }
+    else if(c.ans==="reply"){ S.trust = Math.min(100, S.trust+1); delta="okReply:"+gain; sndGood(); }
+    else { S.sleep = Math.min(100, S.sleep+1); delta="okArchive:"+gain; sndGood(); }
+  }else{
+    S.combo = 0; sndBad();
+    S.mistakes.push({c:c, choice:choice});
+    if(choice==="wake"){ S.sleep -= 12; S.trust -= 4; delta="badWake"; }
+    else if(choice==="reply"){ S.trust -= 10; if(c.ans==="wake") S.missed++; delta="badReply"+(c.ans==="wake"?":missed":""); }
+    else if(choice==="archive"){ S.trust -= 8; if(c.ans==="wake") S.missed++; delta="badArchive"+(c.ans==="wake"?":missed":""); }
+    else { S.trust -= 8; if(c.ans==="wake") S.missed++; delta="timeout"+(c.ans==="wake"?":missed":""); }
+  }
+  S.last = {choice:choice, ok:ok, delta:delta};
+  S.sleep = Math.max(0, S.sleep); S.trust = Math.max(0, S.trust);
+  showFeedback();
+}
+function deltaText(d){
+  const parts = d.split(":"); const k = parts[0], gain = parts[1];
+  const missed = parts[1]==="missed";
+  if(lang==="en") return {
+    okWake:"Waking always costs: sleep -3, but nothing was missed, trust +2. Score +"+gain,
+    okReply:"Replied for him; sleep unbroken. Trust +1, score +"+gain,
+    okArchive:"Quietly archived; he sleeps deeper. Sleep +1, score +"+gain,
+    badWake:"Woken for nothing: sleep -12, trust -4. He rolls over and asks what on earth it was.",
+    badReply:"Answered what was not yours: trust -10"+(missed?", and the real thing was missed":"")+".",
+    badArchive:"Archived what needed handling: trust -8"+(missed?"; dawn will settle this":"")+".",
+    timeout:"Hesitated until it went cold: trust -8"+(missed?"; the real thing was missed":"")+"."
+  }[k] || "";
+  return {
+    okWake:"叫醒总有代价：睡眠 -3，但事没耽误，信任 +2。得分 +"+gain,
+    okReply:"替他回了，觉没碎。信任 +1，得分 +"+gain,
+    okArchive:"默默归档，他睡得更沉了。睡眠 +1，得分 +"+gain,
+    badWake:"白叫醒一次：睡眠 -12，信任 -4。他翻了个身，问你到底什么事。",
+    badReply:"替他答了不该答的：信任 -10"+(missed?"，真事还漏了":"")+"。",
+    badArchive:"该处理却归档了：信任 -8"+(missed?"，这事天亮要算账":"")+"。",
+    timeout:"犹豫到超时，消息凉了：信任 -8"+(missed?"，真事漏了":"")+"。"
+  }[k] || "";
+}
+function showFeedback(){
+  if(!S || !S.last) return;
+  const n = NIGHTS[S.night], c = n.cards[S.card];
+  const ok = S.last.ok, u = UI[lang];
+  renderHUD();
+  ["btnWake","btnReply","btnArchive"].forEach(id => $(id).disabled = true);
+  const stamp = $("stamp");
+  if(stamp){ stamp.textContent = ok ? u.stampOk : u.stampNo;
+    stamp.className = "stamp show " + (ok ? "ok" : "no"); }
+  const fb = $("feedback");
+  const dead = S.sleep<=0 || S.trust<=0;
+  fb.innerHTML =
+    (ok ? '<b class="good">'+u.right+'</b>' :
+       '<b class="bad">'+u.wrong+'</b>'+u.should+'<b>'+ansName(c.ans)+'</b>'+(lang==="en"?". ":"。")) +
+    L(c.why) + '<br><span class="delta">'+deltaText(S.last.delta)+'</span><br>' +
+    '<button class="next-btn" id="nextBtn" type="button">' +
+    (dead || S.card+1>=n.cards.length ? u.settle : u.next) + '</button>';
+  fb.className = "feedback show";
+  $("nextBtn").addEventListener("click", next);
+}
+
+function next(){
+  if(S.transitioning) return;
+  S.transitioning = true;
+  const n = NIGHTS[S.night];
+  const card = $("msgCard");
+  if(card) card.classList.add("out");
+  setTimeout(() => {
+    if(S.sleep<=0 || S.trust<=0 || S.card+1 >= n.cards.length){ finish(); }
+    else { S.card++; renderCard(); }
+  }, 260);
+}
+
+function finish(rerender){
+  clearInterval(S.timer);
+  const n = NIGHTS[S.night];
+  const played = S.correct + S.mistakes.length;
+  const acc = played ? S.correct/played : 0;
+  const dead = S.sleep<=0 || S.trust<=0;
+  let stars = 0;
+  if(!dead && acc>=.9 && S.trust>=80) stars = 3;
+  else if(!dead && acc>=.7) stars = 2;
+  else if(!dead && acc>=.45) stars = 1;
+  const verdict = lang==="en" ? (
+    S.sleep<=0 ? "You woke him too many times; the night shattered. At dawn he asks, dark circles and all: who was on duty last night?" :
+    S.trust<=0 ? "The group's trust in the sentinel hit bottom. Missed things and answers that were not yours hurt more than waking him." :
+    stars===3 ? "A full night's sleep, nothing real missed. A sentinel like this can be trusted with every night shift." :
+    stars===2 ? "Mostly guarded, an occasional shaky hand. No.8 wakes, stretches: last night was all right." :
+    stars===1 ? "He slept, and a few things slipped. Settle the accounts at dawn." :
+                "Not a great night on duty — either he was disturbed or things were missed. Guard it again.") : (
+    S.sleep<=0 ? "他被你叫醒太多次，这一夜碎成了渣。天亮他顶着黑眼圈问：昨晚到底谁在值守？" :
+    S.trust<=0 ? "群里对前哨的信任见底了。漏的事和越界答的话，比吵醒他还伤。" :
+    stars===3 ? "整觉睡满，真事一件没漏。这样的前哨，值得把夜班全交给他。" :
+    stars===2 ? "大体守住了，偶尔手抖。老八醒来伸个懒腰：昨晚还行。" :
+    stars===1 ? "觉是睡了，事也漏了几件。天亮先把账对一遍吧。" :
+                "这一夜值守得不太行——要么吵了他，要么漏了事。重守一遍试试。");
+  const mistakeHtml = S.mistakes.length ?
+    '<div class="mistakes"><h3>'+(lang==="en"?"Wrong calls tonight ("+S.mistakes.length+")":"这一夜判错的（"+S.mistakes.length+" 条）")+'</h3>' +
+    S.mistakes.map(m =>
+      '<div class="mistake"><span class="q">'+L(m.c.from)+' '+m.c.time+(lang==="en"?': “':'：「')+L(m.c.text)+(lang==="en"?'”':'」')+'</span><br>'+
+      (lang==="en"?'You chose <b>'+(m.choice?ansName(m.choice):"nothing (timeout)")+'</b>; right call: <b>'+ansName(m.c.ans)+'</b>. ':'你选了<b>'+(m.choice?ansName(m.choice):"超时没选")+'</b>，该选<b>'+ansName(m.c.ans)+'</b>。')+L(m.c.why)+'</div>'
+    ).join("") + '</div>' : "";
+  const isLast = S.night >= NIGHTS.length-1;
+  $("resultScreen").innerHTML =
+    '<div class="stars-row">' + [1,2,3].map(i =>
+      '<span class="'+(i<=stars?"":"off")+'">★</span>').join("") + '</div>' +
+    '<h2>'+L(n.title)+(lang==="en"?' · Dawn':' · 天亮了')+'</h2>' +
+    '<p class="verdict">'+verdict+'</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><div class="v">'+S.score+'</div><div class="l">'+UI[lang].statScore+'</div></div>' +
+      '<div class="stat"><div class="v">'+S.correct+'/'+played+'</div><div class="l">'+UI[lang].statRight+'</div></div>' +
+      '<div class="stat"><div class="v">'+Math.round(S.sleep)+'</div><div class="l">'+UI[lang].statSleep+'</div></div>' +
+      '<div class="stat"><div class="v">'+S.missed+'</div><div class="l">'+UI[lang].statMissed+'</div></div>' +
+    '</div>' + mistakeHtml +
+    '<div class="btnrow">' +
+      (isLast ? '' : '<button class="btn main" id="nextNight" type="button">' + (lang==="en"?"Guard the next night →":"守下一夜 →") + '</button>') +
+      '<button class="btn '+(isLast?"main":"ghost")+'" id="again" type="button">' + (lang==="en"?"Guard this night again":"重守这一夜") + '</button>' +
+      '<button class="btn ghost" id="home" type="button">' + (lang==="en"?"Back to the roster":"回到夜班表") + '</button>' +
+    '</div>' +
+    (isLast && stars>=2 ? '<p class="credit">'+(lang==="en"?"Three nights guarded. The last line was the boss asking No.8 — he is awake now; it is his to answer.":"三夜守完。最后一句是老大问老八的——现在他醒了，该他自己答了。")+'</p>' : '');
+  show("resultScreen");
+  if(stars>=2 && !rerender) confetti();
+  if(!isLast) $("nextNight").addEventListener("click", () => startNight(S.night+1));
+  $("again").addEventListener("click", () => startNight(S.night));
+  $("home").addEventListener("click", () => show("startScreen"));
+}
+
+function confetti(){
+  const box = document.createElement("div");
+  box.className = "confetti";
+  const colors = ["#e8b64c","#7aa2ff","#7fe0b2","#ff9a76","#f6d488"];
+  for(let i=0;i<70;i++){
+    const p = document.createElement("i");
+    const sz = 6 + Math.random()*7;
+    p.style.cssText = "left:"+(Math.random()*100)+"%;width:"+sz+"px;height:"+(sz*.6)+
+      "px;background:"+colors[i%colors.length]+";animation-duration:"+(2.2+Math.random()*1.8)+
+      "s;animation-delay:"+(Math.random()*.5)+"s";
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 5200);
+}
+
+$("btnWake").addEventListener("click", () => answer("wake"));
+$("btnReply").addEventListener("click", () => answer("reply"));
+$("btnArchive").addEventListener("click", () => answer("archive"));
+document.addEventListener("keydown", e => {
+  if($("gameScreen").classList.contains("hidden")) return;
+  if(e.key==="1") answer("wake");
+  else if(e.key==="2") answer("reply");
+  else if(e.key==="3") answer("archive");
+  else if(e.key==="Enter"){ e.preventDefault(); const b = $("nextBtn"); if(b) b.click(); }
+});
+applyLang();
+</script>
+</body>
+</html>
