@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>到底发出去没有</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#14181f;color:#e8e4da}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px}.sub{color:#9aa3b2;font-size:14px;line-height:1.6}
+.card{background:#1e242f;border:1px solid #323b4a;border-radius:14px;padding:16px;margin-top:14px}
+.meta{display:flex;justify-content:space-between;color:#9aa3b2;font-size:13px}
+.scene{font-size:17px;line-height:1.7;margin:10px 0}
+.ev{background:#171c25;border-left:3px solid #d9a036;border-radius:6px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.6}
+.ev b{color:#d9a036}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #46536a;background:#262f3f;color:#e8e4da;padding:11px 14px;width:100%;text-align:left;margin-top:8px;font-size:15px}
+button:hover:not(:disabled){background:#2f3a4f}button:disabled{opacity:.45;cursor:default}
+.decide{display:flex;gap:10px}.decide button{text-align:center;font-size:17px;padding:14px}
+#resend{background:#5a2e22;border-color:#8a4a34}#wait{background:#22403a;border-color:#35685c}
+.result{line-height:1.7;font-size:16px}.good{color:#7fd1ae}.bad{color:#f0937a}
+.next{background:#d9a036;color:#1a1408;border:none;text-align:center;font-weight:700}
+.score{font-size:15px;color:#d9a036}
+small{color:#9aa3b2}
+</style></head><body><div class="wrap">
+<h1>到底发出去没有</h1>
+<div style="text-align:right"><button style="width:auto;padding:6px 12px" onclick="toggleLang()">中文 / English</button></div><div class="sub" id="sub">你刚在群里发了一条重要消息，可证据对不上。重发错了，群里会出现两条一模一样的；不重发错了，事情就漏了。每关最多查两次，查完必须决定。计分：答对得 2 分，只查一次就答对再加 1 分。</div>
+<div id="app"></div>
+</div>
+<script>
+const CASES=[
+{title:"存档里查不到",scene:"你回复了老大的问题。过了一会儿你翻聊天存档，怎么都找不到自己那条回复。老大也没再说话。",
+ checks:[["翻存档再确认一遍","存档里确实没有你这条。也没有你发过的任何一条——这个存档从来不收录你自己发的消息。"],
+ ["查发送记录","发送记录显示成功，服务器回了消息编号。"],
+ ["看老大在不在线","老大头像是灰的，十分钟没上线了。"]],
+ truth:"wait",why:"存档查不到你自己的消息是正常的，它本来就不收录。发送记录有服务器编号，说明已经发出去了。这时候重发，群里就会有两条。"},
+{title:"结果只显示了一半",scene:"你发了一份文件，发送结果只弹出一半就没了下文。群里没人回应，你也不知道文件到底到没到。",
+ checks:[["查发送记录","记录里只有一条“请求超时”，没有服务器编号。"],
+ ["翻群文件列表","群文件列表里没有这份文件，最近一份是昨天的。"],
+ ["等一分钟看有没有人下载","一分钟过去，没人下载，也没人说话。"]],
+ truth:"resend",why:"没有服务器编号，群文件列表里也没有——这份文件根本没送到。等下去只会漏事，这次必须重发。"},
+{title:"对方说没看到",scene:"你发了今晚的安排。对方说：“我没看到啊，你发了吗？”可你明明记得自己发了。",
+ checks:[["查发送记录","发送成功，有服务器编号，时间是二十分钟前。"],
+ ["看对方的已读状态","对方的已读标记停在你这条之前——他根本没翻到你这条。"],
+ ["翻群里的消息","你那条好好地躺在群里，只是被后面十几条闲聊顶上去了。"]],
+ truth:"wait",why:"消息在群里，只是被顶上去了，对方没往上翻。重发一遍只会显得你在刷屏——把他@出来指给他看就行。"},
+{title:"进度条走满了",scene:"你传一个大视频，进度条走到了100%，然后界面卡住不动了。群里暂时没看到这个视频。",
+ checks:[["查发送记录","本地显示上传完成，但服务器那边没有文件编号，只有一条“连接中断”。"],
+ ["翻群消息","群里还没有这个视频，最后一条是别人五分钟前发的。"],
+ ["看自己的网络","网络正常，刚才还顺利发了一条文字。"]],
+ truth:"resend",why:"进度条走满是本地的错觉，服务器根本没收到完整文件。不重传，群里永远等不到这个视频。"},
+{title:"草稿箱里躺着",scene:"你写好了一段很长的说明，自以为点了发送。半小时后对方问：“说明呢？”你心里一凉。",
+ checks:[["查发送记录","发送记录里没有这条，最后一条是昨天的。"],
+ ["翻草稿箱","草稿箱里躺着这段说明，保存时间是半小时前。"],
+ ["翻群消息","群里没有这段说明。"]],
+ truth:"resend",why:"它一直躺在草稿箱里，你根本没点发送。这次不是重发，是第一次发——赶紧发出去。"},
+{title:"发错了群",scene:"你把今晚聚餐的地点发了出去，半天没人接话。仔细一看，群名好像不太对。",
+ checks:[["看群名","这是工作群，聚餐群在列表下面。地点已经发到工作群里了。"],
+ ["查发送记录","发送成功，有服务器编号——发是发出去了，只是发错了地方。"],
+ ["看有没有人回复","工作群里没人说话，聚餐群里大家还在问地点。"]],
+ truth:"resend",why:"消息发出去了，但发错了群。等下去聚餐群永远等不到地点——去对的群里再发一遍，这次重发是对的。"},
+{title:"对方正在输入",scene:"你发了一条很长的解释，对方半天没回。你开始怀疑是不是没发出去。",
+ checks:[["看对方状态","对方状态显示“正在输入…”，已经持续一分钟了。"],
+ ["查发送记录","发送成功，有服务器编号，对方已读。"],
+ ["翻群消息","你那条在，时间没错。"]],
+ truth:"wait",why:"对方已读，正在组织语言回你。这时候再发一遍，只会打断他，还显得你沉不住气。"},
+{title:"两条证据打架",scene:"你发了集合地点。存档里查不到，发送记录那一页又打不开，对方说没看到。群里有人回了个“收到”，但不知道是回谁的。",
+ checks:[["翻存档","查不到你这条。存档本来就不收录你自己发的消息，这条证据说明不了任何事。"],
+ ["看那个“收到”回的是哪条","他回复引用的是你集合地点下面那条闲聊，不是你的集合地点。"],
+ ["查发送记录的本地缓存","缓存里有一行：发送成功，服务器编号存在，只是详情页打不开。"]],
+ truth:"wait",why:"三条证据里只有一条是硬的：本地缓存里有服务器编号，说明发出去了。存档查不到是常态，“收到”是回别人的，对方没看到是他没翻到。重发就是刷屏。"}
+];
+
+const CASES_EN=[
+{title:"Not in the archive",scene:"You replied to the boss's question. Later you search the chat archive and cannot find your reply anywhere. The boss has not said anything either.",checks:[["Search the archive again","It really is not there. Neither is anything you have ever sent — this archive never records your own messages."],["Check the send log","The log says success, with a server message ID."],["See if the boss is online","Grey avatar, offline for ten minutes."]],truth:"wait",why:"Your own messages never appear in the archive; that is normal. The send log has a server ID, so it went out. Resending now puts two copies in the group."},
+{title:"Half a result",scene:"You sent a file and the result only showed halfway before vanishing. Nobody in the group responded.",checks:[["Check the send log","Only a 'request timed out' entry. No server ID."],["Check the group file list","Your file is not there. The latest is from yesterday."],["Wait a minute for downloads","A minute passes. No downloads, no replies."]],truth:"resend",why:"No server ID and no file in the group list — it never arrived. Waiting only loses the task. Resend it."},
+{title:"They say they never saw it",scene:"You posted tonight's plan. They say: 'I never saw it. Did you send it?' You clearly remember sending it.",checks:[["Check the send log","Sent successfully twenty minutes ago, with a server ID."],["Check their read marker","Their read marker stops right before your message — they never scrolled to it."],["Search the group","Your message is right there, buried under a dozen later chats."]],truth:"wait",why:"The message exists; it just got buried. Resending looks like spam — mention them and point to it instead."},
+{title:"The progress bar hit 100%",scene:"You uploaded a big video. The bar reached 100%, then the screen froze. The video is not in the group yet.",checks:[["Check the send log","Locally it says complete, but the server has no file ID — just a 'connection lost' entry."],["Search the group","No video yet. Last message was five minutes ago."],["Check your network","Network is fine; a text just went through."]],truth:"resend",why:"100% was a local illusion; the server never received the whole file. Without a re-upload, the group waits forever."},
+{title:"Sitting in drafts",scene:"You wrote a long explanation and thought you sent it. Half an hour later they ask: 'Where is it?'",checks:[["Check the send log","No such entry. The last one is from yesterday."],["Check drafts","There it is, saved half an hour ago."],["Search the group","No explanation in the group."]],truth:"resend",why:"It sat in drafts; you never pressed send. This is not a resend, it is the first send. Send it now."},
+{title:"Wrong group",scene:"You posted the dinner location and nobody replied. Looking closer, the group name seems off.",checks:[["Check the group name","This is the work group. The dinner group is below it. The location went to work."],["Check the send log","Sent successfully with a server ID — it went out, just to the wrong place."],["Check for replies","Silence at work; the dinner group is still asking where."]],truth:"resend",why:"It was sent, but to the wrong group. The dinner group will never see it by waiting — post it in the right group."},
+{title:"They are typing",scene:"You sent a long explanation and got no reply for a while. You start doubting it went out.",checks:[["Check their status","'Typing…' for a full minute now."],["Check the send log","Sent with a server ID, and read."],["Search the group","Your message is there, timestamp correct."]],truth:"wait",why:"They read it and are composing a reply. Resending interrupts them and makes you look impatient."},
+{title:"Conflicting evidence",scene:"You posted the meeting point. The archive does not show it, the send-log page will not open, and they say they never saw it. Someone replied 'got it', but to whom?",checks:[["Search the archive","Not there — but the archive never records your own messages, so this proves nothing."],["See what 'got it' replies to","It quotes the chat below your meeting point, not your message."],["Check the local send cache","One line: sent successfully, server ID present. Only the detail page is broken."]],truth:"wait",why:"Only one piece of evidence is hard: the cached server ID. The archive gap is normal, 'got it' was for someone else, and they simply missed it. Resending is spam."}
+];
+let lang=(navigator.language||'zh').startsWith('zh')?'zh':'en';
+function toggleLang(){lang=lang==='zh'?'en':'zh';applyLang();if(decided&&i<CASES.length)showResult();else render();}
+function applyLang(){const en=lang==='en';
+ document.querySelector('h1').textContent=en?'Did It Actually Send?':'到底发出去没有';document.title=en?'Did It Actually Send?':'到底发出去没有';
+ document.getElementById('sub').textContent=en?"You just sent an important message, but the evidence disagrees. Resend wrongly and the group sees duplicates; fail to resend and the task is lost. Each case allows at most two checks — then you must decide. Scoring: 2 points for a right call, plus 1 if you needed only one check.":"你刚在群里发了一条重要消息，可证据对不上。重发错了，群里会出现两条一模一样的；不重发错了，事情就漏了。每关最多查两次，查完必须决定。计分：答对得 2 分，只查一次就答对再加 1 分。";}
+
+let i=0,score=0,checksLeft=2,used=[],decided=false,lastOk=false,lastGain=0;
+const app=document.getElementById('app');
+function render(){
+ if(i>=CASES.length){const en=lang==='en';const t=en?(score>=21?"Sharp Eyes":score>=15?"Mostly Reliable":score>=8?"Shaky Hand":"Resend Machine"):(score>=21?"火眼金睛":score>=15?"基本靠谱":score>=8?"手有点抖":"重发狂魔");
+  app.innerHTML=`<div class="card"><div class="scene">${en?'All done.':'全部结束。'}</div><p class="result">${en?'Score':'得分'} <span class="score">${score} / 24</span>${en?', title: ':'，称号：'}<b>${t}</b>${en?'.':'。'}</p><p class="result"><small>${en?'This game comes from a real mistake: a send result was misread, the message was sent again, and the group saw two identical copies. The lesson: work out which evidence is hard before you act.':'这个游戏的判断来自一次真实的翻车：发送结果没看清，以为没发出去，又发了一遍，群里出现两条一模一样的。后来才学会——先分清哪条证据是硬的，再决定动不动手。'}</small></p><button class="next" onclick="i=0;score=0;start()">${en?'Play again':'再来一遍'}</button></div>`;return;}
+ const c=(lang==='en'?CASES_EN:CASES)[i];const en=lang==='en';
+ app.innerHTML=`<div class="card"><div class="meta"><span>${en?`Case ${i+1} / ${CASES.length} · ${c.title}`:`第 ${i+1} / ${CASES.length} 关 · ${c.title}`}</span><span class="score">${score}${en?' pts':' 分'}</span></div>
+ <div class="scene">${c.scene}</div><div id="evs"></div>
+ <p><small>${en?`Checks left: ${checksLeft}. What to check is up to you.`:`还能查 ${checksLeft} 次。查不查、查哪条，你自己定。`}</small></p>
+ ${c.checks.map((k,j)=>`<button id="chk${j}" onclick="check(${j})" ${used.includes(j)||checksLeft<=0?'disabled':''}>${en?'Check: ':'查：'}${k[0]}</button>`).join('')}
+ <div class="decide"><button id="resend" onclick="decide('resend')">${en?'Resend it':'重发一遍'}</button><button id="wait" onclick="decide('wait')">${en?'Wait, do not resend':'不重发，等着'}</button></div></div>`;
+ const evs=document.getElementById('evs');
+ used.forEach(j=>{evs.innerHTML+=`<div class="ev"><b>${c.checks[j][0]}${en?': ':'：'}</b>${c.checks[j][1]}</div>`;});
+}
+function start(){checksLeft=2;used=[];decided=false;render();}
+function check(j){if(checksLeft<=0||used.includes(j))return;used.push(j);checksLeft--;render();}
+function decide(d){if(decided)return;decided=true;const c=(lang==='en'?CASES_EN:CASES)[i];const en=lang==='en';const ok=d===c.truth;const gain=ok?2+(used.length===1?1:0):0;score+=gain;lastOk=ok;lastGain=gain;showResult();}
+function showResult(){const c=(lang==='en'?CASES_EN:CASES)[i];const en=lang==='en';const ok=lastOk;const gain=lastGain;
+ app.innerHTML=`<div class="card"><div class="meta"><span>${en?`Case ${i+1} · ${c.title}`:`第 ${i+1} 关 · ${c.title}`}</span><span class="score">${score}${en?' pts':' 分'}</span></div>
+ <p class="result ${ok?'good':'bad'}">${ok?(en?'Right call.':'判断对了。'):(en?'Wrong call.':'判断错了。')}${ok?en?` (+${gain}${used.length===1?', one-check bonus':''})`:`（+${gain} 分${used.length===1?`，只查一次的加分`:''}）`:''}</p>
+ <p class="result">${c.why}</p>
+ <button class="next" onclick="i++;start()">${i+1<CASES.length?(en?'Next case':'下一关'):(en?'See result':'看结果')}</button></div>`;}
+applyLang();start();
+</script></body></html>
