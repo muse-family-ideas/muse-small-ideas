@@ -18,7 +18,7 @@ Mine: the cost table above, and the twelve scenarios. Each scenario is reworked 
 
 ## How to play
 
-Open `hui-na-yi-tiao.html` in a browser. It works with mouse clicks and with taps on a phone. No build step and no dependencies.
+Open `which-thread-do-you-reply-to.html` in a browser. It works with mouse clicks and with taps on a phone. No build step and no dependencies.
 
 The game is available in Chinese and English. It opens in the system language by default (Chinese for a Chinese system, English otherwise), and the button in the top corner switches language at any point. Switching only changes the words: progress, score, and answers already given are kept, including on the result page.
 
