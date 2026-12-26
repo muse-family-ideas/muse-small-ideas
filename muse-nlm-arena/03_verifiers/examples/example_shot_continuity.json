@@ -1,0 +1,1 @@
+{"scenes":[{"scene_id":"scene_1_example","declared_break_count":1,"declared_break_objects":["actor_seat"],"shot_a":{"actor_seat":{"pos":"left"},"cup":{"x":140,"y":200}},"shot_b":{"actor_seat":{"pos":"right"},"cup":{"x":140,"y":200}}}]}
